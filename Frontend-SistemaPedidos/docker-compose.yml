@@ -1,0 +1,46 @@
+services:
+  # Panel de Administración
+  admin-frontend:
+    build:
+      context: ./admin-frontend
+      dockerfile: Dockerfile
+      args:
+        # Configuración para conectarse al backend
+        # En desarrollo apunta a localhost
+        # En producción cambiar a la URL del backend desplegado
+        - VITE_ADMIN_API_URL=${VITE_ADMIN_API_URL:-http://localhost:4001/api}
+    container_name: admin-frontend
+    ports:
+      - "${ADMIN_FRONTEND_PORT:-5174}:5174"
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+    networks:
+      - sistema-pedidos-network
+    restart: unless-stopped
+
+  # Frontend de Toma de Pedidos (Mesero)
+  orders-frontend:
+    build:
+      context: ./orders-producer-frontend
+      dockerfile: Dockerfile
+      args:
+        # URLs de conexión al backend
+        - VITE_ADMIN_API_URL=${VITE_ADMIN_API_URL:-http://localhost:4001/api}
+        - VITE_API_GATEWAY_URL=${VITE_API_GATEWAY_URL:-http://localhost:3000}
+        - VITE_WS_URL=${VITE_WS_URL:-ws://localhost:4000}
+    container_name: orders-frontend
+    ports:
+      - "${ORDERS_FRONTEND_PORT:-5173}:5173"
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
+    networks:
+      - sistema-pedidos-network
+    restart: unless-stopped
+
+networks:
+  # Red compartida con el backend
+  # Si el backend está en un host diferente, comentar esto
+  # y configurar las URLs correctas en las variables de entorno
+  sistema-pedidos-network:
+    external: true
+    name: sistema-pedidos-network
